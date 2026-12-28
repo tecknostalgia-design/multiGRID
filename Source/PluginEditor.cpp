@@ -4,7 +4,11 @@
 MultiGridAudioProcessorEditor::MultiGridAudioProcessorEditor(MultiGridAudioProcessor& p)
     : AudioProcessorEditor(&p), audioProcessor(p)
 {
-    setSize(1080, 720);
+    setSize(1120, 740);
+
+    auto lime = juce::Colour(0xff9be024);
+    getLookAndFeel().setColour(juce::Slider::rotarySliderFillColourId, lime);
+    getLookAndFeel().setColour(juce::Slider::thumbColourId, lime);
 
     // Top Bar
     addAndMakeVisible(playBtn);
@@ -24,7 +28,7 @@ MultiGridAudioProcessorEditor::MultiGridAudioProcessorEditor(MultiGridAudioProce
 
     addAndMakeVisible(swingSlider);
     swingSlider.setRange(0.0, 0.75, 0.01);
-    swingSlider.setTextValueSuffix(" Swg");
+    swingSlider.setTextValueSuffix(" Shf");
     swingSlider.onValueChange = [this] { audioProcessor.swingAmount = (float)swingSlider.getValue(); };
 
     const char* noteNames[12] = {"C","C#","D","D#","E","F","F#","G","G#","A","A#","B"};
@@ -48,7 +52,7 @@ MultiGridAudioProcessorEditor::MultiGridAudioProcessorEditor(MultiGridAudioProce
     transposeSlider.onValueChange = [this] { audioProcessor.globalTranspose = (int)transposeSlider.getValue(); };
 
     for (int s = 0; s < NUM_SCENES; ++s) {
-        sceneBtns[s].setButtonText("S" + juce::String(s + 1));
+        sceneBtns[s].setButtonText(juce::String::charToString('A' + s));
         sceneBtns[s].onClick = [this, s] {
             audioProcessor.loadScene(s);
             syncUiFromTrack();
@@ -60,7 +64,7 @@ MultiGridAudioProcessorEditor::MultiGridAudioProcessorEditor(MultiGridAudioProce
     addAndMakeVisible(saveSceneBtn);
     saveSceneBtn.onClick = [this] { audioProcessor.saveScene(audioProcessor.activeScene); };
 
-    // Track Controls
+    // Track Bar
     addAndMakeVisible(noteSlider);
     noteSlider.setRange(0, 127, 1);
     noteSlider.setTextValueSuffix(" Note");
@@ -110,27 +114,74 @@ MultiGridAudioProcessorEditor::MultiGridAudioProcessorEditor(MultiGridAudioProce
     };
     addAndMakeVisible(dirBox);
 
-    addAndMakeVisible(velOffsetSlider);
-    velOffsetSlider.setRange(-64, 64, 1);
-    velOffsetSlider.setTextValueSuffix(" Vel");
-    velOffsetSlider.onValueChange = [this] {
-        audioProcessor.tracks[audioProcessor.selectedTrack].velOffset = (int)velOffsetSlider.getValue();
-    };
-
-    addAndMakeVisible(shiftMsSlider);
-    shiftMsSlider.setRange(-64.0, 64.0, 0.5);
-    shiftMsSlider.setTextValueSuffix(" ms");
-    shiftMsSlider.onValueChange = [this] {
-        audioProcessor.tracks[audioProcessor.selectedTrack].trackShiftMs = (float)shiftMsSlider.getValue();
-    };
-
     addAndMakeVisible(transposeToggle);
     transposeToggle.onClick = [this] {
         audioProcessor.tracks[audioProcessor.selectedTrack].transposeEnable = transposeToggle.getToggleState();
     };
 
+    // Rotary Knobs setup
+    juce::Slider* knobs[8] = { &velKnob, &lenKnob, &shiftKnob, &probKnob, &repKnob, &intvKnob, &curveKnob, &gainKnob };
+    const char* kNames[8] = { "Velocity", "Length", "Shift", "Prob", "Reps", "Interval", "Curve", "Gain" };
+    for (int k = 0; k < 8; ++k) {
+        knobs[k]->setSliderStyle(juce::Slider::RotaryHorizontalVerticalDrag);
+        knobs[k]->setTextBoxStyle(juce::Slider::NoTextBox, false, 0, 0);
+        addAndMakeVisible(knobs[k]);
+
+        knobLabels[k].setText(kNames[k], juce::dontSendNotification);
+        knobLabels[k].setJustificationType(juce::Justification::centred);
+        knobLabels[k].setFont(11.0f);
+        addAndMakeVisible(knobLabels[k]);
+    }
+
+    velKnob.setRange(1, 127, 1);
+    velKnob.onValueChange = [this] {
+        auto& trk = audioProcessor.tracks[audioProcessor.selectedTrack];
+        for (int i = 0; i < trk.numSteps; ++i) trk.steps[i].velocity = (int)velKnob.getValue();
+        repaint();
+    };
+    lenKnob.setRange(0.1, 4.0, 0.05);
+    lenKnob.onValueChange = [this] {
+        auto& trk = audioProcessor.tracks[audioProcessor.selectedTrack];
+        for (int i = 0; i < trk.numSteps; ++i) trk.steps[i].length = (float)lenKnob.getValue();
+        repaint();
+    };
+    shiftKnob.setRange(-0.5, 0.5, 0.01);
+    shiftKnob.onValueChange = [this] {
+        auto& trk = audioProcessor.tracks[audioProcessor.selectedTrack];
+        for (int i = 0; i < trk.numSteps; ++i) trk.steps[i].shift = (float)shiftKnob.getValue();
+        repaint();
+    };
+    probKnob.setRange(0, 100, 1);
+    probKnob.onValueChange = [this] {
+        auto& trk = audioProcessor.tracks[audioProcessor.selectedTrack];
+        for (int i = 0; i < trk.numSteps; ++i) trk.steps[i].probability = (int)probKnob.getValue();
+        repaint();
+    };
+    repKnob.setRange(1, 8, 1);
+    repKnob.onValueChange = [this] {
+        auto& trk = audioProcessor.tracks[audioProcessor.selectedTrack];
+        for (int i = 0; i < trk.numSteps; ++i) trk.steps[i].repeats = (int)repKnob.getValue();
+        repaint();
+    };
+    intvKnob.setRange(0.05, 1.0, 0.01);
+    intvKnob.onValueChange = [this] {
+        auto& trk = audioProcessor.tracks[audioProcessor.selectedTrack];
+        for (int i = 0; i < trk.numSteps; ++i) trk.steps[i].repInterval = (float)intvKnob.getValue();
+        repaint();
+    };
+    curveKnob.setRange(-1.0, 1.0, 0.05);
+    curveKnob.onValueChange = [this] {
+        auto& trk = audioProcessor.tracks[audioProcessor.selectedTrack];
+        for (int i = 0; i < trk.numSteps; ++i) trk.steps[i].repCurve = (float)curveKnob.getValue();
+        repaint();
+    };
+    gainKnob.setRange(-64, 64, 1);
+    gainKnob.onValueChange = [this] {
+        audioProcessor.tracks[audioProcessor.selectedTrack].velOffset = (int)gainKnob.getValue();
+    };
+
     // Graph Selectors
-    const char* gNames[7] = {"VEL", "LEN", "SHIFT", "PROB", "REP", "INTV", "CURVE"};
+    const char* gNames[7] = {"Velocity", "Length", "Shift", "Prob", "Repeats", "Interval", "Curve"};
     for (int g = 0; g < 7; ++g) {
         graphBtns[g].setButtonText(gNames[g]);
         graphBtns[g].onClick = [this, g] {
@@ -163,92 +214,29 @@ void MultiGridAudioProcessorEditor::syncUiFromTrack() {
     euclidRotSlider.setValue(trk.euclidRotate, juce::dontSendNotification);
     divBox.setSelectedId(trk.divisionIdx + 1, juce::dontSendNotification);
     dirBox.setSelectedId((int)trk.direction + 1, juce::dontSendNotification);
-    velOffsetSlider.setValue(trk.velOffset, juce::dontSendNotification);
-    shiftMsSlider.setValue(trk.trackShiftMs, juce::dontSendNotification);
     transposeToggle.setToggleState(trk.transposeEnable, juce::dontSendNotification);
+    gainKnob.setValue(trk.velOffset, juce::dontSendNotification);
 }
 
 void MultiGridAudioProcessorEditor::resized() {
     auto area = getLocalBounds().reduced(8);
 
     // Top bar
-    auto topBar = area.removeFromTop(34);
-    playBtn.setBounds(topBar.removeFromLeft(55));
+    auto topBar = area.removeFromTop(32);
+    playBtn.setBounds(topBar.removeFromLeft(52));
     topBar.removeFromLeft(4);
-    liveRecBtn.setBounds(topBar.removeFromLeft(50));
+    liveRecBtn.setBounds(topBar.removeFromLeft(46));
     topBar.removeFromLeft(4);
     dragMidiBtn.setBounds(topBar.removeFromLeft(85));
+    topBar.removeFromLeft(6);
+    for (int s = 0; s < NUM_SCENES; ++s) {
+        sceneBtns[s].setBounds(topBar.removeFromLeft(28));
+        topBar.removeFromLeft(2);
+    }
+    saveSceneBtn.setBounds(topBar.removeFromLeft(50));
     topBar.removeFromLeft(8);
     swingSlider.setBounds(topBar.removeFromLeft(110));
     topBar.removeFromLeft(6);
-    rootBox.setBounds(topBar.removeFromLeft(60));
+    rootBox.setBounds(topBar.removeFromLeft(58));
     topBar.removeFromLeft(4);
-    scaleBox.setBounds(topBar.removeFromLeft(110));
-    topBar.removeFromLeft(6);
-    transposeSlider.setBounds(topBar.removeFromLeft(105));
-    topBar.removeFromLeft(8);
-    for (int s = 0; s < NUM_SCENES; ++s) {
-        sceneBtns[s].setBounds(topBar.removeFromLeft(34));
-        topBar.removeFromLeft(2);
-    }
-    saveSceneBtn.setBounds(topBar.removeFromLeft(90));
-
-    area.removeFromTop(6);
-
-    // Track bar
-    auto trkBar = area.removeFromTop(32);
-    noteSlider.setBounds(trkBar.removeFromLeft(115));
-    trkBar.removeFromLeft(4);
-    stepsSlider.setBounds(trkBar.removeFromLeft(115));
-    trkBar.removeFromLeft(4);
-    euclidPulsesSlider.setBounds(trkBar.removeFromLeft(115));
-    trkBar.removeFromLeft(4);
-    euclidRotSlider.setBounds(trkBar.removeFromLeft(115));
-    trkBar.removeFromLeft(6);
-    divBox.setBounds(trkBar.removeFromLeft(75));
-    trkBar.removeFromLeft(4);
-    dirBox.setBounds(trkBar.removeFromLeft(95));
-    trkBar.removeFromLeft(4);
-    velOffsetSlider.setBounds(trkBar.removeFromLeft(110));
-    trkBar.removeFromLeft(4);
-    shiftMsSlider.setBounds(trkBar.removeFromLeft(110));
-    trkBar.removeFromLeft(6);
-    transposeToggle.setBounds(trkBar.removeFromLeft(95));
-
-    area.removeFromTop(8);
-
-    // Bottom graph area
-    auto bottomSection = area.removeFromBottom(175);
-    auto graphHeader = bottomSection.removeFromTop(28);
-    for (int g = 0; g < 7; ++g) {
-        graphBtns[g].setBounds(graphHeader.removeFromLeft(72));
-        graphHeader.removeFromLeft(4);
-    }
-    randGraphBtn.setBounds(graphHeader.removeFromRight(110));
-    bottomSection.removeFromTop(4);
-    graphArea = bottomSection;
-
-    area.removeFromBottom(8);
-    gridArea = area;
-}
-
-void MultiGridAudioProcessorEditor::paint(juce::Graphics& g) {
-    g.fillAll(juce::Colour(0xff14161a));
-
-    // Draw 16 Tracks Grid
-    int rowH = gridArea.getHeight() / NUM_TRACKS;
-    int leftMargin = 110;
-    int stepsW = gridArea.getWidth() - leftMargin;
-
-    for (int t = 0; t < NUM_TRACKS; ++t) {
-        const auto& trk = audioProcessor.tracks[t];
-        int y = gridArea.getY() + t * rowH;
-
-        // Track header
-        juce::Rectangle<int> hdr(gridArea.getX(), y, leftMargin - 4, rowH - 2);
-        g.setColour(t == audioProcessor.selectedTrack ? juce::Colour(0xff2d5af0) : juce::Colour(0xff22262e));
-        g.fillRoundedRectangle(hdr.toFloat(), 3.0f);
-
-        g.setColour(juce::Colours::white);
-        g.setFont(12.0f);
-        g.drawText("T" + juce::String(t + 1) + " (" + juce::MidiMessage::getMidiNoteName(trk.baseNote, true, true, 3) + ")",
+    scaleBox.setBounds(topBar.removeFromLeft(105));
