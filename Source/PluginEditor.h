@@ -20,31 +20,36 @@ private:
     void syncUiFromTrack();
     void handleGridInteraction(const juce::MouseEvent& e, bool isClick);
     void handleGraphInteraction(const juce::MouseEvent& e);
+    void handlePadInteraction(const juce::MouseEvent& e);
 
     MultiGridAudioProcessor& audioProcessor;
 
-    // Top bar controls
+    // Top bar
     juce::TextButton playBtn{ "PLAY" };
     juce::TextButton liveRecBtn{ "REC" };
-    juce::TextButton dragMidiBtn{ "DRAG MIDI" };
+    juce::TextButton dragMidiBtn{ "Export MIDI" };
     juce::Slider swingSlider;
     juce::ComboBox rootBox, scaleBox;
     juce::Slider transposeSlider;
     juce::TextButton sceneBtns[NUM_SCENES];
-    juce::TextButton saveSceneBtn{ "SAVE SCENE" };
+    juce::TextButton saveSceneBtn{ "SAVE" };
 
-    // Selected track controls
+    // Track bar
     juce::Slider noteSlider, stepsSlider, euclidPulsesSlider, euclidRotSlider;
-    juce::Slider velOffsetSlider, shiftMsSlider;
     juce::ComboBox divBox, dirBox;
     juce::ToggleButton transposeToggle{ "Key Lock" };
 
-    // Graph selector buttons & randomizer
+    // Rotary Knobs (stile omniGRID)
+    juce::Slider velKnob, lenKnob, shiftKnob, probKnob, repKnob, intvKnob, curveKnob, gainKnob;
+    juce::Label knobLabels[8];
+
+    // Graph selector & randomizer
     juce::TextButton graphBtns[7];
-    juce::TextButton randGraphBtn{ "RAND GRAPH" };
+    juce::TextButton randGraphBtn{ "RAND" };
 
     // Layout areas
     juce::Rectangle<int> gridArea;
+    juce::Rectangle<int> padsArea;
     juce::Rectangle<int> graphArea;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(MultiGridAudioProcessorEditor)
