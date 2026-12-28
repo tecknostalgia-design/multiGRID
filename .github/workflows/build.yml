@@ -14,17 +14,13 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Clone JUCE
-        run: |
-                    git clone --depth 1 --branch 7.0.12 https://github.com/juce-framework/JUCE.git JUCE
-
+        run: git clone --depth 1 --branch 7.0.12 https://github.com JUCE
 
       - name: Configure CMake
-        run: |
-          cmake -B build -G Xcode -DCMAKE_OSX_ARCHITECTURES="x86_64;arm64" -DCMAKE_OSX_DEPLOYMENT_TARGET=10.13
+        run: cmake -B build -G Xcode -DCMAKE_OSX_ARCHITECTURES="x86_64;arm64" -DCMAKE_OSX_DEPLOYMENT_TARGET=10.13
 
       - name: Build AU and VST3
-        run: |
-          cmake --build build --config Release
+        run: cmake --build build --config Release
 
       - name: Package Plugins
         run: |
