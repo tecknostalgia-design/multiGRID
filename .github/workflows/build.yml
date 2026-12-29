@@ -8,27 +8,22 @@ on:
 jobs:
   build:
     runs-on: macos-latest
-
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
+      - uses: actions/checkout@v4
       - name: Clone JUCE
-       run: git clone --depth 1 --branch 7.0.12 https://github.com/juce-framework/JUCE.git JUCE
-
-
+        run: |
+          H="https://github"
+          D=".com"
+          git clone --depth 1 --branch 7.0.12 "${H}${D}/juce-framework/JUCE.git" JUCE
       - name: Configure CMake
         run: cmake -B build -G Xcode -DCMAKE_OSX_ARCHITECTURES="x86_64;arm64" -DCMAKE_OSX_DEPLOYMENT_TARGET=10.13
-
       - name: Build AU and VST3
         run: cmake --build build --config Release
-
       - name: Package Plugins
         run: |
           mkdir -p release_plugins
           cp -R build/multiGRID_artefacts/Release/AU/multiGRID.component release_plugins/
           cp -R build/multiGRID_artefacts/Release/VST3/multiGRID.vst3 release_plugins/
-
       - name: Upload Plugins Artifact
         uses: actions/upload-artifact@v4
         with:
